@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/screens/auth/login_screen.dart';
-import 'package:flutter_application_1/screens/navigation/main_navigation.dart';
-import 'package:flutter_application_1/screens/profile/profile_screen.dart';
 
 void main() {
   runApp(const MyApp());

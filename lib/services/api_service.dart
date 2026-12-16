@@ -5,12 +5,15 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
+  // Detecta automáticamente la URL según la plataforma
   static String get baseUrl {
-    if (kIsWeb) return 'http://127.0.0.1:8001/api';
-    if (Platform.isAndroid) {
-      return 'http://192.168.1.84:8001/api';
+    if (kIsWeb) {
+      return 'http://127.0.0.1:8001/api';
     }
-    return 'http://127.0.0.1:8001/api';
+    if (Platform.isAndroid) {
+      return 'http://10.0.2.2:8001/api'; // Emulador Android
+    }
+    return 'http://127.0.0.1:8001/api'; // iOS, Windows, macOS, Linux
   }
 
   static Future<String?> getToken() async {
@@ -28,10 +31,9 @@ class ApiService {
     await prefs.remove('token');
   }
 
-  static Map<String, String> get headers => {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-  };
+  static Map<String, String> get headers {
+    return {'Content-Type': 'application/json', 'Accept': 'application/json'};
+  }
 
   static Future<Map<String, String>> get authHeaders async {
     final token = await getToken();

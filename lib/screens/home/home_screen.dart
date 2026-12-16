@@ -11,7 +11,6 @@ class HomeScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-
             /// 👋 SALUDO
             const Text(
               "Bienvenido,",
@@ -40,9 +39,10 @@ class HomeScreen extends StatelessWidget {
                   const Text(
                     "Comer con \$50 hoy",
                     style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold),
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   const Text(
@@ -57,16 +57,12 @@ class HomeScreen extends StatelessWidget {
                       foregroundColor: Color(0xFF1B5E57),
                     ),
                     child: const Text("Ver opciones"),
-                  )
+                  ),
                 ],
               ),
             ),
 
             const SizedBox(height: 25),
-
-          
-
-          
 
             /// 🥗 RECETA DEL DÍA
             sectionTitle("🥗 Receta del día"),
@@ -80,10 +76,7 @@ class HomeScreen extends StatelessWidget {
 
             /// 📍 CERCA DE TI
             sectionTitle("📍 Cerca de ti"),
-            NearbyCard(
-              title: "Tianguis local",
-              subtitle: "A 5 min caminando",
-            ),
+            NearbyCard(title: "Tianguis local", subtitle: "A 5 min caminando"),
 
             const SizedBox(height: 25),
 
@@ -136,9 +129,9 @@ class QuickButton extends StatelessWidget {
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.08),
+                color: Colors.black.withValues(alpha: 0.08),
                 blurRadius: 10,
-              )
+              ),
             ],
           ),
           child: Icon(icon, color: const Color(0xFF1B5E57)),
@@ -178,11 +171,10 @@ class RecipeHighlight extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title,
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
               Text("$price • $time"),
             ],
-          )
+          ),
         ],
       ),
     );
@@ -194,11 +186,7 @@ class NearbyCard extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  const NearbyCard({
-    super.key,
-    required this.title,
-    required this.subtitle,
-  });
+  const NearbyCard({super.key, required this.title, required this.subtitle});
 
   @override
   Widget build(BuildContext context) {
@@ -215,11 +203,10 @@ class NearbyCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title,
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
               Text(subtitle),
             ],
-          )
+          ),
         ],
       ),
     );
@@ -267,8 +254,7 @@ class RecipeCard extends StatelessWidget {
           const SizedBox(width: 10),
           Text(title),
           const Spacer(),
-          Text(price,
-              style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(price, style: const TextStyle(fontWeight: FontWeight.bold)),
         ],
       ),
     );
