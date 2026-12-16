@@ -1,0 +1,100 @@
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+
+# ---------- USUARIOS ----------
+class RegisterRequest(BaseModel):
+    nombre: str = Field(..., min_length=1, max_length=100)
+    email: EmailStr
+    password: str = Field(..., min_length=8)
+
+    @field_validator("password")
+    @classmethod
+    def validar_password(cls, v: str) -> str:
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("La contraseña es demasiado larga.")
+        return v
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class UsuarioPublico(BaseModel):
+    id: int
+    nombre: str
+    email: EmailStr
+
+
+class RegisterResponse(BaseModel):
+    mensaje: str
+    usuario: UsuarioPublico
+
+
+class LoginResponse(BaseModel):
+    mensaje: str
+    token: str
+    usuario: UsuarioPublico
+
+
+# ---------- INGREDIENTES ----------
+class Ingrediente(BaseModel):
+    id: int
+    nombre: str
+    categoria: str | None = None
+    unidad_base: str | None = None
+    calorias_por_100g: float | None = None
+    proteina_por_100g: float | None = None
+    carbohidratos_por_100g: float | None = None
+    grasas_por_100g: float | None = None
+    es_temporada: bool = False
+    precio_actual_estimado: float | None = None
+
+
+# ---------- PUNTOS DE VENTA ----------
+class PuntoVenta(BaseModel):
+    id: int
+    nombre: str
+    tipo: str | None = None
+    latitud: float | None = None
+    longitud: float | None = None
+    precio_promedio_comida: float | None = None
+
+
+# ---------- RECETAS ----------
+class IngredienteEnReceta(BaseModel):
+    ingrediente_id: int
+    nombre: str
+    cantidad_gramos: float
+    precio_unitario: float | None = None
+    costo_estimado: float | None = None
+
+
+class RecetaResumen(BaseModel):
+    id: int
+    nombre: str
+    tiempo_preparacion_min: int | None = None
+    porciones: int | None = None
+    costo_total_estimado: float
+    costo_por_porcion: float
+    ingredientes: list[IngredienteEnReceta]
+
+
+class RecetaDetalle(RecetaResumen):
+    instrucciones: str | None = None
+
+
+# ---------- REPORTES DE PRECIO ----------
+class ReportePrecioCreate(BaseModel):
+    ingrediente_id: int
+    precio: float = Field(..., gt=0)
+    lugar: str = Field(..., min_length=1, max_length=100)
+
+
+class ReportePrecioOut(BaseModel):
+    id: int
+    ingrediente_id: int
+    usuario_id: int
+    precio: float
+    lugar: str
+    fecha_reporte: str | None = None

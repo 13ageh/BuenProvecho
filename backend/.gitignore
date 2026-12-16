@@ -1,3 +1,18 @@
-
-.env
 node_modules/
+
+# Python / Backend
+backend/venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Secretos
+.env
+backend/.env
+
+# Sistema
+.DS_Store
+Thumbs.db
