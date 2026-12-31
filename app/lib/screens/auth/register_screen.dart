@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'register_profile_screen.dart';
+import 'validadores.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -14,16 +15,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final bool _obscurePassword = true;
   final bool _obscureConfirm = true;
 
-  bool isCheckingUser = false;
-  bool usernameAvailable = true;
-
   final TextEditingController nameCtrl = TextEditingController();
   final TextEditingController emailCtrl = TextEditingController();
-  final TextEditingController usernameCtrl = TextEditingController();
   final TextEditingController passCtrl = TextEditingController();
   final TextEditingController confirmCtrl = TextEditingController();
 
-  final List<String> usuariosExistentes = ["vale", "admin", "test"];
+  @override
+  void dispose() {
+    nameCtrl.dispose();
+    emailCtrl.dispose();
+    passCtrl.dispose();
+    confirmCtrl.dispose();
+    super.dispose();
+  }
 
   // =========================
   // INPUT STYLE (COLORES)
@@ -45,17 +49,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Future<void> checkUsername(String value) async {
-    setState(() => isCheckingUser = true);
-
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    setState(() {
-      usernameAvailable = !usuariosExistentes.contains(value.toLowerCase());
-      isCheckingUser = false;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -67,7 +60,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         iconTheme: const IconThemeData(color: Colors.white),
       ),
 
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(
           key: _formKey,
@@ -75,6 +68,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             children: [
               TextFormField(
                 controller: nameCtrl,
+                validator: validarNombre,
                 decoration: customInput("Nombre completo", Icons.person),
               ),
 
@@ -82,27 +76,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
               TextFormField(
                 controller: emailCtrl,
+                validator: validarCorreo,
+                keyboardType: TextInputType.emailAddress,
                 decoration: customInput("Email", Icons.email),
               ),
 
               const SizedBox(height: 10),
 
               TextFormField(
-                controller: usernameCtrl,
-                decoration: customInput("Usuario", Icons.alternate_email),
-                onChanged: checkUsername,
-                validator: (_) {
-                  if (!usernameAvailable) {
-                    return "Usuario no disponible";
-                  }
-                  return null;
-                },
-              ),
-
-              const SizedBox(height: 10),
-
-              TextFormField(
                 controller: passCtrl,
+                validator: validarPasswordNueva,
                 obscureText: _obscurePassword,
                 decoration: customInput("Contraseña", Icons.lock),
               ),
@@ -137,9 +120,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       context,
                       MaterialPageRoute(
                         builder: (_) => RegisterProfileScreen(
-                          name: nameCtrl.text,
-                          email: emailCtrl.text,
-                          username: usernameCtrl.text,
+                          name: nameCtrl.text.trim(),
+                          email: emailCtrl.text.trim(),
                           password: passCtrl.text,
                         ),
                       ),

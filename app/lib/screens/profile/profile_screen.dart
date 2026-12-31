@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/models/perfil.dart';
+import 'package:flutter_application_1/screens/auth/login_screen.dart';
+import 'package:flutter_application_1/screens/profile/edit_profile_screen.dart';
+import 'package:flutter_application_1/services/api_service.dart';
+import 'package:flutter_application_1/services/auth_service.dart';
+import 'package:flutter_application_1/services/perfil_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -8,17 +14,107 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  int selectedAvatar = 0;
+  Perfil? _perfil;
+  String? _avatar;
+  String? _error;
 
-  final List<String> avatars = [
-    'assets/avatar1.png',
-    'assets/avatar2.png',
-    'assets/avatar3.png',
-    'assets/avatar4.png',
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    setState(() => _error = null);
+    try {
+      final perfil = await PerfilService.obtener();
+      if (!mounted) return;
+      setState(() {
+        _perfil = perfil;
+        _avatar = perfil.avatar;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.sesionVencida) {
+        await _cerrarSesion();
+      } else {
+        setState(() => _error = e.mensaje);
+      }
+    }
+  }
+
+  Future<void> _cerrarSesion() async {
+    await AuthService.logout();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
+  }
+
+  Future<void> _cambiarAvatar(String nuevo) async {
+    final anterior = _avatar;
+    setState(() => _avatar = nuevo);
+    try {
+      await PerfilService.actualizar({'avatar': nuevo});
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _avatar = anterior);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.mensaje)));
+    }
+  }
+
+  Future<void> _editar(Perfil perfil) async {
+    final guardado = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => EditProfileScreen(perfil: perfil)),
+    );
+    // También al cancelar: pudo guardarse una parte antes de un error.
+    if (!mounted) return;
+    await _cargar();
+    if (!mounted || guardado != true) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Perfil guardado')));
+  }
+
+  String _resumenPresupuesto(Perfil p) => p.presupuesto == null
+      ? 'Sin definir'
+      : '\$${p.presupuesto!.toStringAsFixed(2)} ${p.periodo ?? ''}'.trim();
+
+  String _nombres(List<Opcion> opciones) =>
+      opciones.isEmpty ? 'Ninguna' : opciones.map((o) => o.nombre).join(', ');
 
   @override
   Widget build(BuildContext context) {
+    final perfil = _perfil;
+    if (perfil == null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF7F3ED),
+        body: Center(
+          child: _error == null
+              ? const CircularProgressIndicator()
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_error!, textAlign: TextAlign.center),
+                    TextButton(
+                      onPressed: _cargar,
+                      child: const Text('Reintentar'),
+                    ),
+                    TextButton(
+                      onPressed: _cerrarSesion,
+                      child: const Text('Cerrar sesión'),
+                    ),
+                  ],
+                ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3ED),
       body: SafeArea(
@@ -45,15 +141,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       backgroundColor: Colors.white,
                       child: CircleAvatar(
                         radius: 50,
-                        backgroundImage: AssetImage(avatars[selectedAvatar]),
+                        backgroundImage: AssetImage(rutaAvatar(_avatar)),
                       ),
                     ),
 
                     const SizedBox(height: 10),
 
-                    const Text(
-                      "Valeria",
-                      style: TextStyle(
+                    Text(
+                      perfil.nombre,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -67,16 +166,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       height: 70,
                       child: ListView.builder(
                         scrollDirection: Axis.horizontal,
-                        itemCount: avatars.length,
+                        shrinkWrap: true,
+                        itemCount: avatares.length,
                         itemBuilder: (context, index) {
-                          final isSelected = selectedAvatar == index;
+                          final isSelected =
+                              rutaAvatar(_avatar) ==
+                              rutaAvatar(avatares[index]);
 
                           return GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                selectedAvatar = index;
-                              });
-                            },
+                            onTap: () => _cambiarAvatar(avatares[index]),
                             child: Container(
                               margin: const EdgeInsets.symmetric(horizontal: 6),
                               padding: const EdgeInsets.all(3),
@@ -91,7 +189,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                               child: CircleAvatar(
                                 radius: 25,
-                                backgroundImage: AssetImage(avatars[index]),
+                                backgroundImage: AssetImage(
+                                  rutaAvatar(avatares[index]),
+                                ),
                               ),
                             ),
                           );
@@ -104,29 +204,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               const SizedBox(height: 25),
 
-              // Estadísticas
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    profileStat("0", "Recetas"),
-                    profileStat("0", "Favoritas"),
-                    profileStat("0", "Publicaciones"),
-                  ],
-                ),
+              // Datos del perfil
+              _dato(Icons.email, 'Correo', perfil.email),
+              _dato(Icons.payments, 'Presupuesto', _resumenPresupuesto(perfil)),
+              _dato(Icons.warning_amber, 'Alergias', _nombres(perfil.alergias)),
+              _dato(
+                Icons.restaurant_menu,
+                'Preferencias',
+                _nombres(perfil.preferencias),
               ),
 
-              const SizedBox(height: 30),
+              const SizedBox(height: 15),
 
               // Opciones
-              profileOption(Icons.favorite, "Recetas favoritas"),
+              profileOption(
+                Icons.person,
+                "Editar perfil",
+                () => _editar(perfil),
+              ),
 
-              profileOption(Icons.settings, "Configuración"),
-
-              profileOption(Icons.person, "Editar perfil"),
-
-              profileOption(Icons.logout, "Cerrar sesión"),
+              profileOption(Icons.logout, "Cerrar sesión", _cerrarSesion),
 
               const SizedBox(height: 20),
             ],
@@ -136,40 +233,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget profileStat(String number, String title) {
-    return Column(
-      children: [
-        Text(
-          number,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
-        Text(title),
-      ],
+  Widget _dato(IconData icon, String titulo, String valor) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 30),
+      leading: Icon(icon, color: const Color.fromARGB(255, 30, 107, 33)),
+      title: Text(titulo),
+      subtitle: Text(valor),
     );
   }
 
-  Widget profileOption(IconData icon, String title) {
+  Widget profileOption(IconData icon, String title, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 5)],
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: const Color.fromARGB(255, 30, 107, 33)),
-
-            const SizedBox(width: 15),
-
-            Text(title, style: const TextStyle(fontSize: 16)),
-
-            const Spacer(),
-
-            const Icon(Icons.arrow_forward_ios, size: 16),
-          ],
+      child: Material(
+        color: Colors.white,
+        elevation: 1,
+        borderRadius: BorderRadius.circular(18),
+        child: ListTile(
+          onTap: onTap,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          leading: Icon(icon, color: const Color.fromARGB(255, 30, 107, 33)),
+          title: Text(title),
+          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
         ),
       ),
     );

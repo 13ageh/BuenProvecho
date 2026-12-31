@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'api_service.dart';
 
 class ReportesService {
@@ -8,15 +6,15 @@ class ReportesService {
     required double precio,
     required String lugar,
   }) async {
-    final res = await http.post(
-      Uri.parse('${ApiService.baseUrl}/reportes-precio'),
-      headers: await ApiService.authHeaders,
-      body: jsonEncode({
+    return await ApiService.enviar(
+      'POST',
+      '/reportes-precio',
+      conSesion: true,
+      cuerpo: {
         'ingrediente_id': ingredienteId,
         'precio': precio,
         'lugar': lugar,
-      }),
+      },
     );
-    return ApiService.handleResponse(res);
   }
 }

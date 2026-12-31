@@ -16,7 +16,7 @@ flowchart LR
 |---|---|
 | Base de datos en la nube | Listo |
 | Perfil, alergias y preferencias en la API | Listo |
-| Login y registro conectados en la app | Pendiente |
+| Login, registro y perfil conectados en la app | Listo |
 | API desplegada en la nube con HTTPS | Pendiente |
 | Precios en tiempo real por WebSocket | Pendiente |
 | Generador de menús con algoritmo genético | Pendiente |

@@ -51,3 +51,11 @@ flutter run
 ```
 
 Para probarla en web usa `flutter run -d chrome --web-port 3000`, el puerto permitido en `.env.example`.
+
+En el emulador de Android y en web, la app busca la API en el puerto 8001 de tu computadora. Para usar otra dirección:
+
+```bash
+flutter run --dart-define=API_URL=https://tu-servidor/api
+```
+
+Pruebas de la app: `flutter test`.

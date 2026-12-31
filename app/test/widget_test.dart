@@ -1,30 +1,51 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import 'package:flutter_application_1/main.dart';
+import 'package:flutter_application_1/models/perfil.dart';
+import 'package:flutter_application_1/screens/auth/validadores.dart';
+import 'package:flutter_application_1/services/api_service.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('el login no deja entrar con los campos vacíos', (tester) async {
     await tester.pumpWidget(const MyApp());
-
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.ensureVisible(find.text('LOGIN'));
+    await tester.tap(find.text('LOGIN'));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Escribe un correo válido'), findsOneWidget);
+    expect(find.text('Escribe tu contraseña'), findsOneWidget);
+    expect(find.byType(BottomNavigationBar), findsNothing);
+  });
+
+  test('valida los datos de registro', () {
+    expect(validarCorreo('ana@example.com'), isNull);
+    expect(validarCorreo('ana'), isNotNull);
+    expect(validarNombre('  '), isNotNull);
+    expect(validarPasswordNueva('1234567'), isNotNull);
+    expect(validarPasswordNueva('12345678'), isNull);
+  });
+
+  test('muestra el mensaje de error de la API con acentos', () {
+    final respuesta = http.Response.bytes(
+      utf8.encode('{"detail":"Correo o contraseña incorrectos."}'),
+      401,
+    );
+    expect(
+      () => ApiService.handleResponse(respuesta),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.mensaje, 'mensaje', contains('contraseña'))
+            .having((e) => e.sesionVencida, 'sesionVencida', isTrue),
+      ),
+    );
+  });
+
+  test('un avatar desconocido usa el primero', () {
+    expect(rutaAvatar('avatar3'), 'assets/images/avatar3.png');
+    expect(rutaAvatar('A7'), 'assets/images/avatar1.png');
   });
 }

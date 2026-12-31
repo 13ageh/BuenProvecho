@@ -1,27 +1,61 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/models/perfil.dart';
+import 'package:flutter_application_1/screens/navigation/main_navigation.dart';
+import 'package:flutter_application_1/services/api_service.dart';
+import 'package:flutter_application_1/services/auth_service.dart';
+import 'package:flutter_application_1/services/perfil_service.dart';
 
 class RegisterProfileScreen extends StatefulWidget {
   final String name;
   final String email;
-  final String username;
   final String password;
 
   const RegisterProfileScreen({
     super.key,
     required this.name,
     required this.email,
-    required this.username,
     required this.password,
   });
 
   @override
-  State<RegisterProfileScreen> createState() =>
-      _RegisterProfileScreenState();
+  State<RegisterProfileScreen> createState() => _RegisterProfileScreenState();
 }
 
-class _RegisterProfileScreenState
-    extends State<RegisterProfileScreen> {
+class _RegisterProfileScreenState extends State<RegisterProfileScreen> {
   String? selectedAvatar;
+  bool _cargando = false;
+  bool _cuentaCreada = false;
+
+  Future<void> _finalizar() async {
+    setState(() => _cargando = true);
+    try {
+      // Si falla algo después de crear la cuenta, el reintento no la duplica.
+      if (!_cuentaCreada) {
+        await AuthService.register(
+          nombre: widget.name,
+          email: widget.email,
+          password: widget.password,
+        );
+        _cuentaCreada = true;
+      }
+      await AuthService.login(email: widget.email, password: widget.password);
+      if (selectedAvatar != null) {
+        await PerfilService.actualizar({'avatar': selectedAvatar});
+      }
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const MainNavigation()),
+        (_) => false,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.mensaje)));
+      setState(() => _cargando = false);
+    }
+  }
 
   // =========================
   // AVATAR GRANDE
@@ -42,17 +76,12 @@ class _RegisterProfileScreenState
           CircleAvatar(
             radius: 80,
             backgroundColor: const Color.fromARGB(255, 245, 205, 195),
+            backgroundImage: selectedAvatar == null
+                ? null
+                : AssetImage(rutaAvatar(selectedAvatar)),
             child: selectedAvatar == null
-                ? const Icon(Icons.person,
-                    size: 70, color: Color(0xFFBA2D0B))
-                : Text(
-                    selectedAvatar!,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Color.fromARGB(255, 150, 64, 6),
-                    ),
-                  ),
+                ? const Icon(Icons.person, size: 70, color: Color(0xFFBA2D0B))
+                : null,
           ),
           const SizedBox(height: 12),
           const Text(
@@ -72,19 +101,17 @@ class _RegisterProfileScreenState
   // SELECTOR DE AVATARES
   // =========================
   Widget avatarSelector() {
-    final avatars = List.generate(10, (i) => "A${i + 1}");
-
     return Padding(
       padding: const EdgeInsets.all(20),
       child: GridView.builder(
-        itemCount: avatars.length,
+        itemCount: avatares.length,
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
         ),
         itemBuilder: (context, index) {
-          final id = avatars[index];
+          final id = avatares[index];
 
           return GestureDetector(
             onTap: () {
@@ -96,10 +123,7 @@ class _RegisterProfileScreenState
             child: CircleAvatar(
               radius: 35,
               backgroundColor: const Color.fromARGB(255, 167, 212, 197),
-              child: Text(
-                id,
-                style: const TextStyle(color: Color.fromARGB(255, 13, 126, 90)),
-              ),
+              backgroundImage: AssetImage(rutaAvatar(id)),
             ),
           );
         },
@@ -125,7 +149,6 @@ class _RegisterProfileScreenState
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-
             // =========================
             // AVATAR
             // =========================
@@ -141,26 +164,18 @@ class _RegisterProfileScreenState
                 backgroundColor: const Color(0xFFFBB13C),
                 foregroundColor: const Color.fromARGB(255, 0, 0, 0),
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 30, vertical: 12),
+                  horizontal: 30,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              child: const Text("Finalizar registro"),
-              onPressed: () {
-                final user = {
-                  "name": widget.name,
-                  "email": widget.email,
-                  "username": widget.username,
-                  "password": widget.password,
-                  "avatar": selectedAvatar,
-                };
-
-                print(user);
-
-                Navigator.pushReplacementNamed(context, "/home");
-              },
-            )
+              onPressed: _cargando ? null : _finalizar,
+              child: Text(
+                _cargando ? "Creando cuenta..." : "Finalizar registro",
+              ),
+            ),
           ],
         ),
       ),

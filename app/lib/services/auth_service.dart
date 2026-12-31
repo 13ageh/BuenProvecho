@@ -1,40 +1,29 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'api_service.dart';
 
 class AuthService {
-  static Future<Map<String, dynamic>> register({
+  static Future<void> register({
     required String nombre,
     required String email,
     required String password,
   }) async {
-    final res = await http.post(
-      Uri.parse('${ApiService.baseUrl}/auth/register'),
-      headers: ApiService.headers,
-      body: jsonEncode({
-        'nombre': nombre,
-        'email': email,
-        'password': password,
-      }),
+    await ApiService.enviar(
+      'POST',
+      '/auth/register',
+      cuerpo: {'nombre': nombre, 'email': email, 'password': password},
     );
-    return ApiService.handleResponse(res);
   }
 
-  static Future<Map<String, dynamic>> login({
+  static Future<void> login({
     required String email,
     required String password,
   }) async {
-    final res = await http.post(
-      Uri.parse('${ApiService.baseUrl}/auth/login'),
-      headers: ApiService.headers,
-      body: jsonEncode({'email': email, 'password': password}),
+    final datos = await ApiService.enviar(
+      'POST',
+      '/auth/login',
+      cuerpo: {'email': email, 'password': password},
     );
-    final data = ApiService.handleResponse(res);
-    await ApiService.saveToken(data['token']); // 👈 guarda el JWT
-    return data;
+    await ApiService.saveToken(datos['token'] as String);
   }
 
-  static Future<void> logout() async {
-    await ApiService.clearToken();
-  }
+  static Future<void> logout() => ApiService.clearToken();
 }
