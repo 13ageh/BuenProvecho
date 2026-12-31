@@ -9,6 +9,7 @@ Aplicación para que estudiantes planeen comidas económicas según su presupues
 | `app/` | Aplicación móvil en Flutter |
 | `backend/` | API en FastAPI |
 | `backend/db/migraciones/` | Scripts SQL de PostgreSQL, en orden |
+| `backend/db/datos/` | Correcciones y carga de datos; se ejecutan después de las migraciones |
 | `docs/` | [Arquitectura](docs/arquitectura.md) y [base de datos](docs/base-de-datos.md) |
 
 ## Backend
