@@ -28,8 +28,8 @@ Completa `.env` antes de iniciar. La documentación de la API queda en `http://1
 
 ### Migraciones
 
-- **Base actual de Neon:** ejecuta solo `002_perfiles_alergias_menus.sql`, primero en una rama de desarrollo de Neon.
-- **Base nueva:** ejecuta `001` y después `002`.
+- **Base actual de Neon:** ejecuta `002` y después `003`, una sola vez cada uno, primero en una rama de desarrollo de Neon.
+- **Base nueva:** ejecuta todos los scripts, en orden.
 
 ### Pruebas
 

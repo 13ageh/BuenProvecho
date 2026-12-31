@@ -69,12 +69,14 @@ def _insertar_recetas():
         con = await asyncpg.connect(URL, ssl=False)
         await con.execute(
             """
-            INSERT INTO ingredientes (id, nombre, precio_actual_estimado)
-                VALUES (1, 'Arroz', 30), (2, 'Frijol', 40), (3, 'Sin precio', NULL);
+            INSERT INTO ingredientes (id, nombre, precio_actual_estimado, gramos_por_unidad)
+                VALUES (1, 'Arroz', 30, 1000), (2, 'Frijol', 40, 1000), (3, 'Sin precio', NULL, 1000),
+                       (4, 'Huevo', 3.5, 50), (5, 'Sin peso', 10, NULL);
             INSERT INTO recetas_base (id, nombre, instrucciones, porciones)
                 VALUES (1, 'Arroz con frijol', 'Cocer.', 2), (2, 'Incompleta', NULL, 1),
-                       (3, 'Vacía', NULL, 1);
-            INSERT INTO receta_ingredientes VALUES (1, 1, 200), (1, 2, 100), (2, 1, 100), (2, 3, 50);
+                       (3, 'Vacía', NULL, 1), (4, 'Huevos', NULL, 1), (5, 'Sin peso', NULL, 1);
+            INSERT INTO receta_ingredientes VALUES (1, 1, 200), (1, 2, 100), (2, 1, 100), (2, 3, 50),
+                       (4, 4, 100), (5, 5, 20);
             """
         )
         await con.close()
@@ -84,11 +86,13 @@ def _insertar_recetas():
 
 def test_recetas_calculan_costo_y_avisan_si_falta_precio(cliente):
     _insertar_recetas()
-    completa, incompleta, vacia = cliente.get("/api/recetas").json()
+    completa, incompleta, vacia, por_pieza, sin_peso = cliente.get("/api/recetas").json()
     assert (completa["costo_total_estimado"], completa["costo_por_porcion"]) == (10, 5)
     assert completa["costo_completo"] is True
     assert [i["nombre"] for i in completa["ingredientes"]] == ["Arroz", "Frijol"]
     assert incompleta["costo_completo"] is False and vacia["costo_completo"] is False
+    assert por_pieza["costo_total_estimado"] == 7  # 100 g = 2 huevos de $3.50
+    assert sin_peso["costo_completo"] is False
     detalle = cliente.get("/api/recetas/1").json()
     assert detalle["instrucciones"] == "Cocer." and len(detalle["ingredientes"]) == 2
     assert cliente.get("/api/recetas/99").status_code == 404

@@ -43,6 +43,7 @@ erDiagram
         numeric grasas_por_100g
         boolean es_temporada
         numeric precio_actual_estimado
+        numeric gramos_por_unidad
         boolean alergenos_revisados
     }
     recetas_base {

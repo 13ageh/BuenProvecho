@@ -29,7 +29,7 @@ class Receta {
   final double costoTotalEstimado;
   final double costoPorPorcion;
 
-  /// `false` si a algún ingrediente le falta precio o cantidad.
+  /// `false` si a algún ingrediente le falta precio, cantidad o peso.
   final bool costoCompleto;
   final String? instrucciones;
 

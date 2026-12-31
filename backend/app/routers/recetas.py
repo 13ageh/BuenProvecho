@@ -19,7 +19,7 @@ async def _cargar_recetas(db: AsyncSession, receta_id: int | None = None) -> lis
     )
     recetas = res.mappings().all()
 
-    # precio_actual_estimado se interpreta como precio por kilogramo.
+    # El precio es por unidad_base (kg, litro o pieza), que pesa gramos_por_unidad.
     res = await db.execute(
         text(
             f"""
@@ -28,7 +28,9 @@ async def _cargar_recetas(db: AsyncSession, receta_id: int | None = None) -> lis
                    i.nombre,
                    COALESCE(ri.cantidad_gramos, 0) AS cantidad_gramos,
                    i.precio_actual_estimado AS precio_unitario,
-                   ROUND(ri.cantidad_gramos * i.precio_actual_estimado / 1000.0, 2) AS costo_estimado
+                   ROUND(
+                       ri.cantidad_gramos * i.precio_actual_estimado / i.gramos_por_unidad, 2
+                   ) AS costo_estimado
             FROM public.receta_ingredientes ri
             JOIN public.ingredientes i ON i.id = ri.ingrediente_id
             {filtro_ingredientes}
