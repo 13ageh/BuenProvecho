@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -10,6 +12,7 @@ from app.schemas import (
 )
 from app.auth import hash_password, verify_password, create_access_token
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["Autenticación"])
 
 
@@ -37,9 +40,10 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db))
     except IntegrityError:
         await db.rollback()
         raise HTTPException(status_code=409, detail="Ya existe una cuenta con ese correo.")
-    except Exception as e:
+    except Exception:
         await db.rollback()
-        raise HTTPException(status_code=500, detail=f"No se pudo crear la cuenta: {e}")
+        logger.exception("Error al registrar usuario")
+        raise HTTPException(status_code=500, detail="No se pudo crear la cuenta.")
 
 
 @router.post("/login", response_model=LoginResponse)
@@ -62,5 +66,6 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
         )
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"No se pudo iniciar sesión: {e}")
+    except Exception:
+        logger.exception("Error al iniciar sesión")
+        raise HTTPException(status_code=500, detail="No se pudo iniciar sesión.")

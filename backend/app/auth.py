@@ -9,6 +9,8 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 load_dotenv()
 
 JWT_SECRET = os.getenv("JWT_SECRET")
+if not JWT_SECRET:
+    raise ValueError("Falta JWT_SECRET en el archivo .env")
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 2
 

@@ -1,3 +1,6 @@
+from decimal import Decimal
+from typing import Literal
+
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
@@ -98,3 +101,40 @@ class ReportePrecioOut(BaseModel):
     precio: float
     lugar: str
     fecha_reporte: str | None = None
+
+
+# ---------- PERFIL ----------
+class OpcionCatalogo(BaseModel):
+    id: int
+    nombre: str
+
+
+class Perfil(UsuarioPublico):
+    avatar: str | None = None
+    presupuesto: float | None = None
+    periodo_presupuesto: Literal["diario", "semanal", "mensual"] | None = None
+    alergias: list[OpcionCatalogo]
+    preferencias: list[OpcionCatalogo]
+
+
+class PerfilUpdate(BaseModel):
+    nombre: str | None = Field(None, max_length=100)
+    avatar: str | None = Field(None, max_length=255)
+    presupuesto: Decimal | None = Field(None, ge=0, max_digits=10, decimal_places=2)
+    periodo_presupuesto: Literal["diario", "semanal", "mensual"] | None = None
+
+    @field_validator("nombre")
+    @classmethod
+    def validar_nombre(cls, v: str | None) -> str:
+        if v is None or len(v.strip()) < 2:
+            raise ValueError("El nombre debe tener al menos 2 caracteres.")
+        return v.strip()
+
+
+class SeleccionIds(BaseModel):
+    ids: list[int] = Field(..., max_length=100)
+
+    @field_validator("ids")
+    @classmethod
+    def sin_repetidos(cls, v: list[int]) -> list[int]:
+        return list(dict.fromkeys(v))

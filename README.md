@@ -1,21 +1,53 @@
-<<<<<<< HEAD
-# flutter_application_1
-
-A new Flutter project.
-
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-=======
 # BuenProvecho
-Plataforma enfocada en el ahorro de los estudiantes y sus comidas
->>>>>>> c58a9236916bb965fbc1c3a97d11d9d5ff7ea9d2
+
+Aplicación para que estudiantes planeen comidas económicas según su presupuesto, preferencias y alergias. Proyecto modular de CUCEI, Universidad de Guadalajara.
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `app/` | Aplicación móvil en Flutter |
+| `backend/` | API en FastAPI |
+| `backend/db/migraciones/` | Scripts SQL de PostgreSQL, en orden |
+| `docs/` | [Arquitectura](docs/arquitectura.md) y [base de datos](docs/base-de-datos.md) |
+
+## Backend
+
+Requiere Python 3.11 o posterior.
+
+```bash
+cd backend
+python -m venv venv
+venv\Scripts\activate            # Linux/macOS: source venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env           # Linux/macOS: cp .env.example .env
+uvicorn app.main:app --reload --port 8001
+```
+
+Completa `.env` antes de iniciar. La documentación de la API queda en `http://127.0.0.1:8001/docs`.
+
+### Migraciones
+
+- **Base actual de Neon:** ejecuta solo `002_perfiles_alergias_menus.sql`, primero en una rama de desarrollo de Neon.
+- **Base nueva:** ejecuta `001` y después `002`.
+
+### Pruebas
+
+Necesitan un PostgreSQL **local** con una base vacía llamada `buenprovecho_test`. Las pruebas borran su contenido, por lo que rechazan cualquier base que no sea local.
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Usan `postgresql://postgres:postgres@localhost:5432/buenprovecho_test`; se puede cambiar con `TEST_DATABASE_URL`.
+
+## App
+
+```bash
+cd app
+flutter pub get
+flutter run
+```
+
+Para probarla en web usa `flutter run -d chrome --web-port 3000`, el puerto permitido en `.env.example`.

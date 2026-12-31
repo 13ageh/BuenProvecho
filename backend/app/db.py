@@ -27,7 +27,8 @@ engine = create_async_engine(
     url,
     echo=False,
     pool_pre_ping=True,
-    connect_args={"ssl": "require"}  # Equivalente a sslmode=require
+    # SSL obligatorio, salvo que se desactive a propósito (pruebas locales)
+    connect_args={"ssl": os.getenv("DB_SSL", "require")},
 )
 
 SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
