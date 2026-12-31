@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:flutter_application_1/main.dart';
 import 'package:flutter_application_1/models/perfil.dart';
+import 'package:flutter_application_1/models/receta.dart';
 import 'package:flutter_application_1/screens/auth/validadores.dart';
 import 'package:flutter_application_1/services/api_service.dart';
 
@@ -47,5 +48,18 @@ void main() {
   test('un avatar desconocido usa el primero', () {
     expect(rutaAvatar('avatar3'), 'assets/images/avatar3.png');
     expect(rutaAvatar('A7'), 'assets/images/avatar1.png');
+  });
+
+  test('una receta sin todos los precios no muestra un costo engañoso', () {
+    Receta receta(bool completo) => Receta.fromJson({
+      'id': 1,
+      'nombre': 'Arroz',
+      'costo_total_estimado': 10,
+      'costo_por_porcion': 5,
+      'costo_completo': completo,
+      'ingredientes': [],
+    });
+    expect(receta(true).costoTexto, '\$5.00 por porción');
+    expect(receta(false).costoTexto, 'Costo incompleto');
   });
 }

@@ -3,66 +3,75 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db
-from app.schemas import RecetaResumen, RecetaDetalle
+from app.schemas import RecetaDetalle, RecetaResumen
 
 router = APIRouter(prefix="/recetas", tags=["Recetas"])
 
 
-async def _cargar_receta(receta_id: int, db: AsyncSession) -> dict:
-    res = await db.execute(
-        text("SELECT * FROM public.recetas_base WHERE id = :id"),
-        {"id": receta_id},
-    )
-    receta = res.mappings().first()
-    if not receta:
-        raise HTTPException(status_code=404, detail="Receta no encontrada")
+async def _cargar_recetas(db: AsyncSession, receta_id: int | None = None) -> list[dict]:
+    """Carga todas las recetas, o solo una, siempre con dos consultas."""
+    filtro_receta = "WHERE id = :rid" if receta_id is not None else ""
+    filtro_ingredientes = "WHERE ri.receta_id = :rid" if receta_id is not None else ""
+    params = {"rid": receta_id} if receta_id is not None else {}
 
-    res2 = await db.execute(
+    res = await db.execute(
+        text(f"SELECT * FROM public.recetas_base {filtro_receta} ORDER BY id"), params
+    )
+    recetas = res.mappings().all()
+
+    # precio_actual_estimado se interpreta como precio por kilogramo.
+    res = await db.execute(
         text(
-            """
-            SELECT ri.ingrediente_id,
+            f"""
+            SELECT ri.receta_id,
+                   ri.ingrediente_id,
                    i.nombre,
-                   ri.cantidad_gramos,
+                   COALESCE(ri.cantidad_gramos, 0) AS cantidad_gramos,
                    i.precio_actual_estimado AS precio_unitario,
-                   ROUND((ri.cantidad_gramos * COALESCE(i.precio_actual_estimado, 0) / 1000.0), 2) AS costo_estimado
+                   ROUND(ri.cantidad_gramos * i.precio_actual_estimado / 1000.0, 2) AS costo_estimado
             FROM public.receta_ingredientes ri
             JOIN public.ingredientes i ON i.id = ri.ingrediente_id
-            WHERE ri.receta_id = :rid
+            {filtro_ingredientes}
             ORDER BY i.nombre
             """
         ),
-        {"rid": receta_id},
+        params,
     )
-    ingredientes = [dict(r) for r in res2.mappings().all()]
-    costo_total = round(sum(float(i["costo_estimado"] or 0) for i in ingredientes), 2)
-    porciones = receta["porciones"] or 1
-    costo_porcion = round(costo_total / porciones, 2)
+    por_receta: dict[int, list[dict]] = {}
+    for fila in res.mappings():
+        ingrediente = dict(fila)
+        por_receta.setdefault(ingrediente.pop("receta_id"), []).append(ingrediente)
 
-    return {
-        "id": receta["id"],
-        "nombre": receta["nombre"],
-        "instrucciones": receta["instrucciones"],
-        "tiempo_preparacion_min": receta["tiempo_preparacion_min"],
-        "porciones": porciones,
-        "costo_total_estimado": costo_total,
-        "costo_por_porcion": costo_porcion,
-        "ingredientes": ingredientes,
-    }
+    resultado = []
+    for receta in recetas:
+        ingredientes = por_receta.get(receta["id"], [])
+        costos = [i["costo_estimado"] for i in ingredientes]
+        total = round(sum(float(c) for c in costos if c is not None), 2)
+        porciones = receta["porciones"] or 1
+        resultado.append(
+            {
+                "id": receta["id"],
+                "nombre": receta["nombre"],
+                "instrucciones": receta["instrucciones"],
+                "tiempo_preparacion_min": receta["tiempo_preparacion_min"],
+                "porciones": porciones,
+                "costo_total_estimado": total,
+                "costo_por_porcion": round(total / porciones, 2),
+                "costo_completo": bool(costos) and None not in costos,
+                "ingredientes": ingredientes,
+            }
+        )
+    return resultado
 
 
 @router.get("", response_model=list[RecetaResumen])
 async def listar_recetas(db: AsyncSession = Depends(get_db)):
-    res = await db.execute(text("SELECT id FROM public.recetas_base ORDER BY id"))
-    ids = [r[0] for r in res.all()]
-    recetas = []
-    for rid in ids:
-        receta = await _cargar_receta(rid, db)
-        receta.pop("instrucciones", None)
-        recetas.append(RecetaResumen(**receta))
-    return recetas
+    return await _cargar_recetas(db)
 
 
 @router.get("/{receta_id}", response_model=RecetaDetalle)
 async def obtener_receta(receta_id: int, db: AsyncSession = Depends(get_db)):
-    receta = await _cargar_receta(receta_id, db)
-    return RecetaDetalle(**receta)
+    recetas = await _cargar_recetas(db, receta_id)
+    if not recetas:
+        raise HTTPException(status_code=404, detail="Receta no encontrada")
+    return recetas[0]

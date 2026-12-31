@@ -80,6 +80,8 @@ class RecetaResumen(BaseModel):
     porciones: int | None = None
     costo_total_estimado: float
     costo_por_porcion: float
+    # False si falta algún precio o cantidad: el costo real es mayor o desconocido
+    costo_completo: bool
     ingredientes: list[IngredienteEnReceta]
 
 

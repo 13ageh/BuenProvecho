@@ -1,170 +1,142 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/models/receta.dart';
+import 'package:flutter_application_1/screens/recipes/recipe_detail_screen.dart';
 import 'package:flutter_application_1/screens/theme/app_colors.dart';
+import 'package:flutter_application_1/services/recetas_service.dart';
 
-class RecipesScreen extends StatelessWidget {
+class RecipesScreen extends StatefulWidget {
   const RecipesScreen({super.key});
+
+  @override
+  State<RecipesScreen> createState() => _RecipesScreenState();
+}
+
+class _RecipesScreenState extends State<RecipesScreen> {
+  late Future<List<Receta>> _recetas = _cargar();
+
+  /// De menor a mayor costo; las de costo incompleto van al final.
+  Future<List<Receta>> _cargar() async {
+    final recetas = await RecetasService.listar();
+    recetas.sort((a, b) {
+      if (a.costoCompleto != b.costoCompleto) return a.costoCompleto ? -1 : 1;
+      return a.costoPorPorcion.compareTo(b.costoPorPorcion);
+    });
+    return recetas;
+  }
+
+  Future<void> _recargar() async {
+    final nueva = _cargar();
+    setState(() => _recetas = nueva);
+    try {
+      await nueva;
+    } catch (_) {
+      // FutureBuilder muestra el error.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text("Recetas para ti 🥗"),
+        title: const Text("Recetas 🥗"),
         backgroundColor: AppColors.background,
         elevation: 0,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: const [
-          Text(
-            "Sugerencias basadas en tu presupuesto",
-            style: TextStyle(color: Color(0xFF0B5351)),
-          ),
-
-          SizedBox(height: 16),
-
-          RecipeCard(
-            title: "Avena con fruta",
-            price: "\$20",
-            time: "10 min",
-            image:
-                "https://images.unsplash.com/photo-1517673400267-0251440c45dc",
-            isRecommended: true,
-          ),
-
-          RecipeCard(
-            title: "Ensalada con pollo",
-            price: "\$45",
-            time: "20 min",
-            image: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c",
-          ),
-
-          RecipeCard(
-            title: "Tostadas saludables",
-            price: "\$30",
-            time: "15 min",
-            image:
-                "https://images.unsplash.com/photo-1490645935967-10de6ba17061",
-            isRecommended: true,
+        actions: [
+          IconButton(
+            tooltip: 'Actualizar',
+            onPressed: _recargar,
+            icon: const Icon(Icons.refresh),
           ),
         ],
+      ),
+      body: FutureBuilder<List<Receta>>(
+        future: _recetas,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('No se pudieron cargar las recetas.'),
+                  TextButton(
+                    onPressed: _recargar,
+                    child: const Text('Reintentar'),
+                  ),
+                ],
+              ),
+            );
+          }
+          final recetas = snapshot.data!;
+          if (recetas.isEmpty) {
+            return const Center(child: Text('Todavía no hay recetas.'));
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: recetas.length + 1,
+            itemBuilder: (context, i) => i == 0
+                ? const Padding(
+                    padding: EdgeInsets.only(bottom: 16),
+                    child: Text(
+                      "De menor a mayor costo por porción",
+                      style: TextStyle(color: Color(0xFF0B5351)),
+                    ),
+                  )
+                : RecipeCard(receta: recetas[i - 1]),
+          );
+        },
       ),
     );
   }
 }
 
 class RecipeCard extends StatelessWidget {
-  final String title;
-  final String price;
-  final String time;
-  final String image;
-  final bool isRecommended;
+  final Receta receta;
 
-  const RecipeCard({
-    super.key,
-    required this.title,
-    required this.price,
-    required this.time,
-    required this.image,
-    this.isRecommended = false,
-  });
+  const RecipeCard({super.key, required this.receta});
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Container(
-          margin: const EdgeInsets.only(bottom: 15),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 10,
-              ),
-            ],
+    final tiempo = receta.tiempoPreparacionMin;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
+      child: Material(
+        color: Colors.white,
+        elevation: 1,
+        borderRadius: BorderRadius.circular(20),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 10,
           ),
-          child: Row(
-            children: [
-              /// 📸 IMAGEN SEGURA
-              ClipRRect(
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(20),
-                  bottomLeft: Radius.circular(20),
-                ),
-                child: Image.network(
-                  image,
-                  width: 100,
-                  height: 100,
-                  fit: BoxFit.cover,
-
-                  /// 🔄 LOADING
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) return child;
-                    return Container(
-                      width: 100,
-                      height: 100,
-                      color: Colors.grey[100],
-                      child: const Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    );
-                  },
-
-                  /// ❌ ERROR
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      width: 100,
-                      height: 100,
-                      color: Colors.grey[200],
-                      child: const Icon(
-                        Icons.restaurant,
-                        color: Colors.grey,
-                        size: 35,
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              const SizedBox(width: 12),
-
-              /// 📄 INFO
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-
-                      const SizedBox(height: 6),
-
-                      Text(
-                        "$price • $time",
-                        style: TextStyle(color: Colors.grey[600]),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              /// ❤️ FAVORITO
-              IconButton(
-                onPressed: () {},
-                icon: const Icon(Icons.favorite_border),
-              ),
-            ],
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          leading: const CircleAvatar(
+            radius: 28,
+            backgroundColor: AppColors.background,
+            child: Icon(Icons.restaurant, color: AppColors.primary),
+          ),
+          title: Text(
+            receta.nombre,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
+          subtitle: Text(
+            [receta.costoTexto, if (tiempo != null) '$tiempo min'].join(' • '),
+          ),
+          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) =>
+                  RecipeDetailScreen(id: receta.id, nombre: receta.nombre),
+            ),
           ),
         ),
-      ],
+      ),
     );
   }
 }

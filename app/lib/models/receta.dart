@@ -28,7 +28,14 @@ class Receta {
   final int? porciones;
   final double costoTotalEstimado;
   final double costoPorPorcion;
+
+  /// `false` si a algún ingrediente le falta precio o cantidad.
+  final bool costoCompleto;
   final String? instrucciones;
+
+  String get costoTexto => costoCompleto
+      ? '\$${costoPorPorcion.toStringAsFixed(2)} por porción'
+      : 'Costo incompleto';
   final List<IngredienteEnReceta> ingredientes;
 
   Receta({
@@ -38,6 +45,7 @@ class Receta {
     this.porciones,
     required this.costoTotalEstimado,
     required this.costoPorPorcion,
+    this.costoCompleto = true,
     this.instrucciones,
     required this.ingredientes,
   });
@@ -50,6 +58,7 @@ class Receta {
       porciones: json['porciones'],
       costoTotalEstimado: (json['costo_total_estimado'] as num).toDouble(),
       costoPorPorcion: (json['costo_por_porcion'] as num).toDouble(),
+      costoCompleto: json['costo_completo'] ?? true,
       instrucciones: json['instrucciones'],
       ingredientes: (json['ingredientes'] as List<dynamic>)
           .map((i) => IngredienteEnReceta.fromJson(i))
